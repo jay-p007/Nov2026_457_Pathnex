@@ -1,0 +1,142 @@
+Day 44 - Java, S3 Bucket, CronJob, File Reader
+
+
+1. Ansible - Install Java & Set JAVA_HOME
+
+---
+- name: Install Java on Pathnex server
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Install OpenJDK
+      yum:
+        name: java-11-openjdk
+        state: present
+
+    - name: Set JAVA_HOME
+      lineinfile:
+        path: /etc/profile
+        line: 'export JAVA_HOME=/usr/lib/jvm/java-11-openjdk'
+        state: present
+
+
+2. Terraform - Create S3 Bucket
+
+provider "aws" {
+  region = "us-east-1"
+}
+
+resource "aws_s3_bucket" "PathnexBucket" {
+  bucket = "pathnex-devops-bucket"
+
+  tags = {
+    Name = "PathnexBucket"
+  }
+}
+
+
+3. Kubernetes - CronJob
+
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pathnex-cron
+spec:
+  schedule: "*/5 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: job
+              image: busybox
+              command: ["sh", "-c", "echo Pathnex CronJob running"]
+          restartPolicy: OnFailure
+
+
+4. Shell Script - Read File Line-by-Line
+
+#!/bin/bash
+
+FILE="/etc/passwd"
+
+while IFS= read -r line || [[ -n "$line" ]]; do
+  echo "Line: $line"
+done < "$FILE"
+
+
+# Advanced Notifications
+
+5. Jenkins Pipeline - Slack Notification
+
+pipeline {
+    agent any
+
+    environment {
+        INSTITUTE_NAME = "Pathnex"
+        SLACK_CHANNEL = "#devops"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git url: 'https://github.com/Pathnex/sample-java-app.git'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'mvn clean package'
+            }
+        }
+    }
+
+    post {
+        success {
+            slackSend(
+                channel: env.SLACK_CHANNEL,
+                message: "SUCCESS: ${env.INSTITUTE_NAME} Build #${env.BUILD_NUMBER}"
+            )
+        }
+
+        failure {
+            slackSend(
+                channel: env.SLACK_CHANNEL,
+                message: "FAILURE: ${env.INSTITUTE_NAME} Build #${env.BUILD_NUMBER}"
+            )
+        }
+    }
+}
+
+
+6. GitLab CI - Slack Notification
+
+stages:
+  - build
+
+variables:
+  INSTITUTE_NAME: "Pathnex"
+
+build:
+  stage: build
+  image: maven:3.8.1-jdk-17
+
+  script:
+    - git clone https://github.com/Pathnex/sample-java-app.git
+    - cd sample-java-app
+    - mvn clean package
+
+  after_script:
+    - |
+      if [ "$CI_JOB_STATUS" = "success" ]; then
+        MESSAGE="SUCCESS: Build completed for Pathnex"
+      else
+        MESSAGE="FAILURE: Build failed for Pathnex"
+      fi
+
+      curl -X POST \
+        -H 'Content-type: application/json' \
+        --data "{\"text\":\"$MESSAGE\"}" \
+        "$SLACK_WEBHOOK"
+
