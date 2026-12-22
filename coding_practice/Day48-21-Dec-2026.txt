@@ -1,0 +1,113 @@
+Day 48 - Git Deploy, RDS Skeleton, Rolling Strategy, Ping Check
+
+1. Ansible - Deploy App Using Git
+
+---
+- name: Deploy app from Git for Pathnex
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Install git
+      yum:
+        name: git
+        state: present
+
+    - name: Clone repository
+      git:
+        repo: "https://github.com/pathnex/app.git"
+        dest: "/opt/pathnex-app"
+        state: present
+
+2. Terraform - RDS Skeleton (MySQL)
+
+variable "db_password" {
+  description = "RDS master password"
+  type        = string
+  sensitive   = true
+}
+
+resource "aws_db_instance" "PathnexRDS" {
+  identifier             = "pathnex-rds"
+  allocated_storage      = 20
+  engine                 = "mysql"
+  instance_class         = "db.t3.micro"
+  db_name                = "pathnexdb"
+  username               = "admin"
+  password               = var.db_password
+  skip_final_snapshot    = true
+}
+
+3. Kubernetes - Deployment Rolling Update (Detailed)
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pathnex-rollout
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 2
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: rollout
+  template:
+    metadata:
+      labels:
+        app: rollout
+    spec:
+      containers:
+        - name: app
+          image: nginx
+
+4. Shell Script - Check Internet Connectivity
+
+#!/bin/bash
+
+if ping -c 2 -W 2 google.com >/dev/null 2>&1; then
+  echo "Internet is available"
+else
+  echo "No internet connection"
+fi
+
+
+#Approvals
+
+5. Jenkins Pipeline - Manual Approval
+
+pipeline {
+    agent any
+
+    environment {
+        INSTITUTE_NAME = "Pathnex"
+    }
+
+    stages {
+        stage('Deploy') {
+            steps {
+                input message: "Approve deployment for ${INSTITUTE_NAME}?"
+                sh 'echo "Deployment approved and executed!"'
+            }
+        }
+    }
+}
+
+6. GitLab CI - Manual Approval Job
+
+stages:
+  - deploy
+
+variables:
+  INSTITUTE_NAME: "Pathnex"
+
+deploy:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - echo "Ready to deploy $INSTITUTE_NAME"
+  when: manual
+  allow_failure: false
+
