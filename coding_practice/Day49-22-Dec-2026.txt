@@ -1,0 +1,81 @@
+Day 49 - DEBUG DAY
+
+1. Ansible - Broken
+
+- name: Install stuff
+  hosts: all
+  tasks:
+   - name: Install Apache Server
+     yum:
+       name: httpd
+       state: present
+
+
+2. Terraform - Broken
+
+resource "aws_instance" "Bad" {
+ ami = "ami-0ab112c544d454e43f"
+ instance_type = "c6i.8xlarge"
+}
+
+
+3. Kubernetes - Broken
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+ name: broken-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: broken
+  template:
+    metadata:
+      labels:
+        app: broken
+    spec:
+      containers:
+        - name: app
+          image: nginx
+
+
+# Secrets & Credentials
+
+4. Jenkins Pipeline — Using Credentials
+
+pipeline {
+    agent any
+    environment {
+        INSTITUTE_NAME = "Pathnex"
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                git url: 'https://github.com/Pathnex/sample-java-app.git'
+            }
+        }
+        stage('Use Secret') {
+            steps {
+                withCredentials([string(credentialsId: 'PATHNEX_API_KEY', variable: 'API_KEY')]) {
+                    sh 'echo "Using API key securely for $INSTITUTE_NAME"'
+                }
+            }
+        }
+    }
+}
+
+5. GitLab CI - Using CI/CD Variables
+
+stages:
+  - build
+
+variables:
+  INSTITUTE_NAME: "Pathnex"
+
+build:
+  stage: build
+  image: alpine:latest
+  script:
+    - echo "Using API key securely for $INSTITUTE_NAME"
+    - if [ -n "$API_KEY" ]; then echo "API key is available"; else echo "API key is missing"; exit 1; fi
