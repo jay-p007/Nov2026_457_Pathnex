@@ -1,0 +1,153 @@
+Day 50 - SPEED TYPING (LEVEL 2)
+
+1. Ansible
+
+---
+- name: Install Nginx
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Install nginx
+      yum:
+        name: nginx
+        state: present
+
+    - name: start and enable nginx
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+2. Terraform
+
+resource "aws_instance" "Pathnex-EC2" {
+  ami = "ami-0ab55b1223c77564ef"
+  instance_type = "t3.micro"
+
+  tags = {
+    Name = "pathnex_ec2"
+    Owner = "PathnexStudent"
+  }
+}
+
+3. Kubernetes
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: Pathnex-deployment
+
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: pathnex
+
+  template:
+    metadata:
+      labels:
+        app: pathnex
+
+    spec:
+      containers:
+        - name: nginx-app
+          image: nginx
+          ports:
+            - containerPort: 80
+
+4. Shell
+
+#!/bin/bash
+ 
+echo "Current Date"
+date
+
+echo "System uptime"
+uptime
+
+echo "Disk Usage"
+df -h
+
+# Multi-Environment Pipeline
+
+5. Jenkins Pipeline - Deploy to Multiple Environments
+
+pipeline {
+    agent any
+
+    environment {
+        INSTITUTE_NAME = "Pathnex"
+    }
+
+    stages {
+        stage('Deploy to Dev') {
+            steps {
+                sh 'echo "Deploying $INSTITUTE_NAME to Dev environment"'
+            }
+        }
+
+        stage('Deploy to Staging') {
+            steps {
+                input message: "Approve Staging Deployment?"
+                sh 'echo "Deploying $INSTITUTE_NAME to Staging environment"'
+            }
+        }
+
+        stage('Deploy to Prod') {
+            steps {
+                input message: "Approve Prod Deployment?"
+                sh 'echo "Deploying $INSTITUTE_NAME to Prod environment"'
+            }
+        }
+    }
+}
+
+6. GitLab CI - Multi Environment
+  
+stages:
+  - deploy-dev
+  - deploy-staging
+  - deploy-prod
+
+variables:
+  INSTITUTE_NAME: "Pathnex"
+
+deploy-dev:
+  stage: deploy-dev
+  image: alpine:latest
+  script:
+    - echo "Deploying $INSTITUTE_NAME to Dev environment"
+  environment:
+    name: development
+
+deploy-staging:
+  stage: deploy-staging
+  image: alpine:latest
+  script:
+    - echo "Deploying $INSTITUTE_NAME to Staging environment"
+  when: manual
+  allow_failure: false
+  environment:
+    name: staging
+
+deploy-prod:
+  stage: deploy-prod
+  image: alpine:latest
+  script:
+    - echo "Deploying $INSTITUTE_NAME to Prod environment"
+  when: manual
+  allow_failure: false
+  environment:
+    name: production
+
+
+
+
+
+
+
+
+
+
