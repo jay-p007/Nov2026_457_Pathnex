@@ -1,0 +1,119 @@
+Day 51 - Handlers, Security Group, DaemonSet, Disk Monitor
+
+1. Ansible - Use Handler on Config Change
+
+---
+- name: Configure Nginx for pathnex
+  hosts: all 
+  become: yes
+
+  tasks:
+    - name: Copy nginx config
+      copy:
+        dest: /etcd/nginx/nginx.conf
+        content: |
+          user nginx;
+          worker_process auto;
+      notify: Restart nginx
+
+  handlers:
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: present
+
+2. Terraform - Security Group
+
+resource "aws_security_group" "PathnexSG" {
+  name = "pathnex-sg"
+  vpc_id = aws_vpc.PathnexVPC.id
+
+  ingress {
+    from_port = 80
+    to_port = 80
+    protocol = "tcp"
+    cidr_block = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "Pathnex-SG"
+  }
+}
+
+3. Kubernetes - DaemonSet
+
+apiVersion: apps/v1
+kind: DameonSet
+metadata:
+  name: pathnex-daemon
+spec:
+  selector:
+    matchLabels:
+      app: ds
+
+  template:
+    metadata
+      labels:
+        app: ds
+
+    spec:
+      containers:
+        - name: monitor
+          image: busybox
+          command: ["sh", "-c", "while true; do echo Pathnex Node Monitor; sleep 20; done"]
+
+4. Shell Script - Monitor Disk Usage
+
+#!/bin/bash
+
+USAGE = $(df -h / | tail -1 | awk '{print $5}')
+
+echo "Disk Usage: $USAGE"
+
+# Advanced Triggers
+
+5. Jenkins Pipeline - Trigger on Git Tag
+
+pipeline {
+  agent any 
+  environment {
+      INSTITUTE_NAME = "Pathnex"
+      TEAM =  "Devops"
+      ENV = "prod"
+  }
+  triggers {
+    pollSCM('H/15 * * * *')
+  }
+  stages {
+      stage('Checkout') {
+          steps {
+              git url: 'https://github.com/Pathnex/sample-java-app.git', branch: 'main'
+          }
+      }
+      stage('Build') {
+          when {
+              buildingTag()
+          }
+          steps {
+              sh 'echo "Building $INSTITUTE_NAME app for $TEAM team in $ENV environment"'
+          }
+      }
+   }
+}
+
+6. GitLab CI - Trigger on Tag
+
+stages:
+  - build
+
+variables:
+  INSTITUTE_NAME: "Pathnex"
+  TEAM: "DevOps"
+  ENV: "prod"
+build:
+  stage: build
+  image: maven:3.8.1-jdk-17
+  script:
+    - echo "Building $INSTITUTE_NAME app for $TEAM team in $ENV environment"
+  only:
+    - tags
